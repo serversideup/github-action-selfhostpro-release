@@ -1,0 +1,79 @@
+# Independent, parallel build jobs → one release.
+#
+# Use this when your platform builds AREN'T a single matrix — different
+# toolchains, runners, or steps per platform (a big fan-out CI). Each build job
+# uploads the one artifact it produces to the SAME version; concurrent uploads
+# converge on a single draft release (race-safe server-side, no ordering). The
+# final `release` job runs only after every build via `needs:`, then publishes.
+#
+# Configure on the repo:
+#   Variables: SHP_TEAM, SHP_PRODUCT   (optionally SHP_BASE_URL for a self-hosted instance)
+#   Secrets:   SHP_EMAIL, SHP_TOKEN
+#
+# Every job derives the same version from the pushed tag. If you don't trigger
+# on a tag, set `version:` explicitly on every job so they target one release.
+
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      # - run: <build your app → dist/MyApp-arm64.dmg (+ dist/MyApp-arm64.dmg.sig)>
+      - uses: serversideup/github-action-selfhostpro-release@v1
+        with:
+          team: ${{ vars.SHP_TEAM }}
+          product: ${{ vars.SHP_PRODUCT }}
+          email: ${{ secrets.SHP_EMAIL }}
+          token: ${{ secrets.SHP_TOKEN }}
+          file: dist/MyApp-arm64.dmg
+          os: macos
+          arch: arm64
+
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      # - run: <build your app → dist/MyApp-x64.msi>
+      - uses: serversideup/github-action-selfhostpro-release@v1
+        with:
+          team: ${{ vars.SHP_TEAM }}
+          product: ${{ vars.SHP_PRODUCT }}
+          email: ${{ secrets.SHP_EMAIL }}
+          token: ${{ secrets.SHP_TOKEN }}
+          file: dist/MyApp-x64.msi
+          os: windows
+          arch: x64
+
+  build-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      # - run: <build your app → dist/MyApp-x64.AppImage>
+      - uses: serversideup/github-action-selfhostpro-release@v1
+        with:
+          team: ${{ vars.SHP_TEAM }}
+          product: ${{ vars.SHP_PRODUCT }}
+          email: ${{ secrets.SHP_EMAIL }}
+          token: ${{ secrets.SHP_TOKEN }}
+          file: dist/MyApp-x64.AppImage
+          os: linux
+          arch: x64
+
+  release:
+    needs: [build-macos, build-windows, build-linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: serversideup/github-action-selfhostpro-release@v1
+        with:
+          command: finalize
+          team: ${{ vars.SHP_TEAM }}
+          product: ${{ vars.SHP_PRODUCT }}
+          email: ${{ secrets.SHP_EMAIL }}
+          token: ${{ secrets.SHP_TOKEN }}
+          publish: true
+          channel: stable

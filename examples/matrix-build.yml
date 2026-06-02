@@ -1,0 +1,49 @@
+# Build every platform in a single matrix, upload each leg to one draft release,
+# then publish + promote once. Good when every platform builds the same way.
+#
+# Configure on the repo:
+#   Variables: SHP_TEAM, SHP_PRODUCT   (optionally SHP_BASE_URL for a self-hosted instance)
+#   Secrets:   SHP_EMAIL, SHP_TOKEN
+
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-14,     os: macos,   arch: arm64, ext: dmg }
+          - { runner: macos-13,     os: macos,   arch: x64,   ext: dmg }
+          - { runner: windows-2022, os: windows, arch: x64,   ext: msi }
+          - { runner: ubuntu-22.04, os: linux,   arch: x64,   ext: AppImage }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      # - run: <build your app → dist/MyApp.${{ matrix.ext }} (+ dist/MyApp.${{ matrix.ext }}.sig)>
+      - uses: serversideup/github-action-selfhostpro-release@v1
+        with:
+          team: ${{ vars.SHP_TEAM }}
+          product: ${{ vars.SHP_PRODUCT }}
+          email: ${{ secrets.SHP_EMAIL }}
+          token: ${{ secrets.SHP_TOKEN }}
+          file: dist/MyApp.${{ matrix.ext }}
+          os: ${{ matrix.os }}
+          arch: ${{ matrix.arch }}
+          # format is auto-derived from the file extension; set it only to override
+
+  finalize:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: serversideup/github-action-selfhostpro-release@v1
+        with:
+          command: finalize
+          team: ${{ vars.SHP_TEAM }}
+          product: ${{ vars.SHP_PRODUCT }}
+          email: ${{ secrets.SHP_EMAIL }}
+          token: ${{ secrets.SHP_TOKEN }}
+          publish: true
+          channel: stable

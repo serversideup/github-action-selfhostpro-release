@@ -1,0 +1,15 @@
+# Local scratch / build artifacts used while testing the action
+*.log
+*.tmp
+tmp/
+dist/
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Test fixtures that shouldn't be committed (real binaries/signatures)
+tests/fixtures/*.bin
+tests/fixtures/*.sig

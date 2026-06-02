@@ -1,0 +1,129 @@
+name: "Self-Host Pro — Publish Release"
+description: "Upload desktop app builds to Self-Host Pro and publish/promote release channels."
+author: "Server Side Up"
+
+branding:
+  icon: "upload-cloud"
+  color: "blue"
+
+inputs:
+  command:
+    description: "'upload' an artifact, 'finalize' (publish + promote), or 'github-release' (mirror an on:release event)."
+    required: false
+    default: "upload"
+  base_url:
+    description: "Self-Host Pro base URL (your instance)."
+    required: false
+    default: "https://app.selfhostpro.com"
+  team:
+    description: "Team slug (the URL slug, not the display name)."
+    required: true
+  product:
+    description: "Product slug (the URL slug, not the display name)."
+    required: true
+  version:
+    description: "Release version. Defaults to the pushed git tag (leading 'v' stripped)."
+    required: false
+    default: ""
+  email:
+    description: "Account email (HTTP Basic username). Use a secret."
+    required: true
+  token:
+    description: "Team access token (HTTP Basic password). Use a secret."
+    required: true
+  file:
+    description: "Path to the binary (command=upload)."
+    required: false
+    default: ""
+  os:
+    description: "Operating system (command=upload): macos | windows | linux."
+    required: false
+    default: ""
+  arch:
+    description: "Architecture (command=upload): arm64 | x64 | x86 | universal (universal is macOS-only)."
+    required: false
+    default: ""
+  format:
+    description: "Optional artifact format override. Auto-derived from the file extension if omitted."
+    required: false
+    default: ""
+  signature:
+    description: "Update signature string. If empty, the action reads <file>.sig when present."
+    required: false
+    default: ""
+  notes:
+    description: "Release notes. Applied on the first upload of a version, or via finalize."
+    required: false
+    default: ""
+  publish:
+    description: "Publish the release (command=finalize)."
+    required: false
+    default: "true"
+  channel:
+    description: "Channel slug to promote to, e.g. stable (command=finalize)."
+    required: false
+    default: ""
+  max_retries:
+    description: "Number of retries on 429 / 5xx / transport errors."
+    required: false
+    default: "3"
+  dry_run:
+    description: "Print the composed request without sending it."
+    required: false
+    default: "false"
+  github_token:
+    description: "Token used to download release assets (command=github-release). Defaults to the workflow token."
+    required: false
+    default: "${{ github.token }}"
+  asset_map:
+    description: "Optional per-file overrides (command=github-release). One 'filename=os/arch' (or 'filename=skip') per line."
+    required: false
+    default: ""
+  latest_channel:
+    description: "Channel a non-prerelease (Latest) release is promoted to (command=github-release)."
+    required: false
+    default: "stable"
+  prerelease_channel:
+    description: "Channel a pre-release is promoted to (command=github-release). Set empty to publish without promoting."
+    required: false
+    default: "beta"
+
+outputs:
+  version:
+    description: "Version acted upon."
+    value: "${{ steps.run.outputs.version }}"
+  release_status:
+    description: "draft | published."
+    value: "${{ steps.run.outputs.release_status }}"
+  artifact_id:
+    description: "Uploaded artifact id (command=upload)."
+    value: "${{ steps.run.outputs.artifact_id }}"
+
+runs:
+  using: "composite"
+  steps:
+    - id: run
+      shell: bash
+      run: "${{ github.action_path }}/entrypoint.sh"
+      env:
+        INPUT_COMMAND: "${{ inputs.command }}"
+        INPUT_BASE_URL: "${{ inputs.base_url }}"
+        INPUT_TEAM: "${{ inputs.team }}"
+        INPUT_PRODUCT: "${{ inputs.product }}"
+        INPUT_VERSION: "${{ inputs.version }}"
+        INPUT_EMAIL: "${{ inputs.email }}"
+        INPUT_TOKEN: "${{ inputs.token }}"
+        INPUT_FILE: "${{ inputs.file }}"
+        INPUT_OS: "${{ inputs.os }}"
+        INPUT_ARCH: "${{ inputs.arch }}"
+        INPUT_FORMAT: "${{ inputs.format }}"
+        INPUT_SIGNATURE: "${{ inputs.signature }}"
+        INPUT_NOTES: "${{ inputs.notes }}"
+        INPUT_PUBLISH: "${{ inputs.publish }}"
+        INPUT_CHANNEL: "${{ inputs.channel }}"
+        INPUT_MAX_RETRIES: "${{ inputs.max_retries }}"
+        INPUT_DRY_RUN: "${{ inputs.dry_run }}"
+        INPUT_GITHUB_TOKEN: "${{ inputs.github_token }}"
+        INPUT_ASSET_MAP: "${{ inputs.asset_map }}"
+        INPUT_LATEST_CHANNEL: "${{ inputs.latest_channel }}"
+        INPUT_PRERELEASE_CHANNEL: "${{ inputs.prerelease_channel }}"

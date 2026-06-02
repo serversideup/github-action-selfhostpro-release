@@ -1,0 +1,34 @@
+# Mirror a published GitHub Release to Self-Host Pro in one step.
+#
+# Cut a release in the GitHub UI (or `gh release create`) with your binaries
+# attached, your notes written, and the Latest/Pre-release flag set. This
+# workflow classifies every asset, attaches any `.sig`/`.asc` signatures,
+# uploads them all, and finalizes — carrying over the notes and mapping
+# Latest -> `stable`, Pre-release -> `beta`.
+#
+# Configure on the repo:
+#   Variables: SHP_TEAM, SHP_PRODUCT   (optionally SHP_BASE_URL for a self-hosted instance)
+#   Secrets:   SHP_EMAIL, SHP_TOKEN
+
+name: Publish to Self-Host Pro
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: serversideup/github-action-selfhostpro-release@v1
+        with:
+          command: github-release
+          team: ${{ vars.SHP_TEAM }}
+          product: ${{ vars.SHP_PRODUCT }}
+          email: ${{ secrets.SHP_EMAIL }}
+          token: ${{ secrets.SHP_TOKEN }}
+          # base_url: ${{ vars.SHP_BASE_URL }}      # self-hosted instance
+          # latest_channel: stable                  # override the Latest -> channel mapping
+          # prerelease_channel: beta                # override the Pre-release -> channel mapping
+          # asset_map: |                            # override odd filenames / skip assets
+          #   MyApp-portable.bin = linux/x64
+          #   extras.zip         = skip
