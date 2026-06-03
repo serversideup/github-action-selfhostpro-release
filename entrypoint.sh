@@ -391,8 +391,11 @@ attempt=1
 http_code="000"
 while : ; do
   curl_rc=0
+  # Accept: application/json so Self-Host Pro returns JSON errors (422/401/…)
+  # instead of redirecting to an HTML page on a validation/auth failure.
   http_code="$(curl -sS \
     -u "${INPUT_EMAIL}:${INPUT_TOKEN}" \
+    -H "Accept: application/json" \
     -o "$BODY_FILE" \
     -w '%{http_code}' \
     "${ARGS[@]}" \

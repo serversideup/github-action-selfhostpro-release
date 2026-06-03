@@ -104,7 +104,13 @@ runs:
   steps:
     - id: run
       shell: bash
-      run: "${{ github.action_path }}/entrypoint.sh"
+      # Use the $GITHUB_ACTION_PATH env var (not the ${{ }} expression): on Windows
+      # the action path has backslashes, and substituting it as literal script text
+      # makes bash escape-process them ("D:\a\..." -> "D:a..."). A variable's value
+      # is not escape-processed, so the path survives. Invoke via bash so we don't
+      # depend on the +x bit either.
+      run: |
+        bash "$GITHUB_ACTION_PATH/entrypoint.sh"
       env:
         INPUT_COMMAND: "${{ inputs.command }}"
         INPUT_BASE_URL: "${{ inputs.base_url }}"
