@@ -242,6 +242,25 @@ JSON
   [[ "$output" == *"skip App.AppImage (asset_map)"* ]]
 }
 
+@test "github-release classifies a macOS .app.tar.gz updater bundle (with its .sig)" {
+  EVENT="$TMPDIR_T/tarball.json"
+  cat > "$EVENT" <<'JSON'
+{ "release": { "tag_name": "v0.6.0", "body": "", "prerelease": false,
+  "assets": [
+    {"name":"Polycast_0.6.0_aarch64.app.tar.gz","url":"u","browser_download_url":"b"},
+    {"name":"Polycast_0.6.0_aarch64.app.tar.gz.sig","url":"u","browser_download_url":"b"}
+  ] } }
+JSON
+  run_entry GITHUB_EVENT_PATH="$EVENT" INPUT_COMMAND=github-release \
+    INPUT_TEAM=a INPUT_PRODUCT=p INPUT_EMAIL=e INPUT_TOKEN=t INPUT_DRY_RUN=true
+  [ "$status" -eq 0 ]
+  # Classified as macOS without the "could not infer OS" fallback warning,
+  # and its sidecar signature folded in.
+  [[ "$output" == *"Polycast_0.6.0_aarch64.app.tar.gz → os=macos arch=arm64 [+signature]"* ]]
+  [[ "$output" == *"skip Polycast_0.6.0_aarch64.app.tar.gz.sig (signature sidecar)"* ]]
+  [[ "$output" != *"Could not infer OS"* ]]
+}
+
 @test "github-release without a release event fails" {
   run_entry INPUT_COMMAND=github-release INPUT_TEAM=a INPUT_PRODUCT=p \
     INPUT_EMAIL=e INPUT_TOKEN=t INPUT_DRY_RUN=true

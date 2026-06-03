@@ -87,14 +87,18 @@ detect_arch() {
 classify() {
   local name="$1" lower ext os arch
   lower="$(lc "$name")"
-  ext="${lower##*.}"
-  [ "$ext" = "$lower" ] && ext=""
+  # macOS's Tauri update bundle is a compound `.app.tar.gz`; `${lower##*.}`
+  # would see only `gz`, so match the full extension first.
+  case "$lower" in
+    *.app.tar.gz) ext="app.tar.gz" ;;
+    *)            ext="${lower##*.}"; [ "$ext" = "$lower" ] && ext="" ;;
+  esac
   CL_DEFAULTED=0
   case "$ext" in
-    dmg|pkg)           os="macos" ;;
-    exe|msi)           os="windows" ;;
-    deb|rpm|appimage)  os="linux" ;;
-    *)                 os="macos"; CL_DEFAULTED=1 ;;
+    app.tar.gz|dmg|pkg)  os="macos" ;;
+    exe|msi)             os="windows" ;;
+    deb|rpm|appimage)    os="linux" ;;
+    *)                   os="macos"; CL_DEFAULTED=1 ;;
   esac
   arch="$(detect_arch "$lower")"
   [ -n "$arch" ] || arch="$(default_arch_for_os "$os")"
